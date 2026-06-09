@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShareBox — Login</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f5f4f1; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .container { width: 100%; max-width: 420px; padding: 1.5rem; }
+  .logo { text-align: center; margin-bottom: 2rem; }
+  .logo h1 { font-size: 28px; font-weight: 700; color: #1a1a18; letter-spacing: -1px; }
+  .logo h1 span { color: #639922; }
+  .logo p { font-size: 14px; color: #6b6b67; margin-top: 4px; }
+  .card { background: white; border-radius: 16px; border: 0.5px solid rgba(0,0,0,0.08); padding: 2rem; }
+  .tabs { display: flex; gap: 4px; background: #f5f4f1; border-radius: 10px; padding: 4px; margin-bottom: 1.5rem; }
+  .tab { flex: 1; padding: 8px; border: none; background: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; color: #6b6b67; transition: all 0.15s; }
+  .tab.active { background: white; color: #1a1a18; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .form-group { margin-bottom: 1rem; }
+  label { display: block; font-size: 13px; font-weight: 500; color: #1a1a18; margin-bottom: 6px; }
+  input { width: 100%; padding: 10px 12px; border: 0.5px solid rgba(0,0,0,0.15); border-radius: 8px; font-size: 14px; color: #1a1a18; background: white; outline: none; transition: border-color 0.15s; }
+  input:focus { border-color: #639922; box-shadow: 0 0 0 3px rgba(99,153,34,0.1); }
+  .btn { width: 100%; padding: 11px; background: #1a1a18; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.15s; margin-top: 0.5rem; }
+  .btn:hover { background: #333; }
+  .btn-green { background: #639922; }
+  .btn-green:hover { background: #3B6D11; }
+  .error { background: #FCEBEB; color: #A32D2D; font-size: 13px; padding: 10px 12px; border-radius: 8px; margin-bottom: 1rem; display: none; }
+  .success { background: #EAF3DE; color: #3B6D11; font-size: 13px; padding: 10px 12px; border-radius: 8px; margin-bottom: 1rem; display: none; }
+  .hint { font-size: 12px; color: #6b6b67; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">
+    <h1>Share<span>Box</span></h1>
+    <p>Give and receive — anonymously</p>
+  </div>
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('login')">Login</button>
+      <button class="tab" onclick="showTab('register')">Register</button>
+    </div>
+
+    <div id="login-form">
+      <div id="login-error" class="error"></div>
+      <div class="form-group">
+        <label>University Email</label>
+        <input type="email" id="login-email" placeholder="you@ogr.university.edu.tr" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••" />
+      </div>
+      <button class="btn btn-green" onclick="login()">Login</button>
+    </div>
+
+    <div id="register-form" style="display:none">
+      <div id="register-error" class="error"></div>
+      <div id="register-success" class="success"></div>
+      <div class="form-group">
+        <label>University Email</label>
+        <input type="email" id="reg-email" placeholder="you@ogr.university.edu.tr" />
+        <p class="hint">Must be your university email</p>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="••••••••" />
+      </div>
+      <button class="btn" onclick="register()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:5000';
+
+function showTab(tab) {
+  document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('register-form').style.display = tab === 'register' ? 'block' : 'none';
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', (i === 0) === (tab === 'login')));
+}
+
+async function login() {
+  const email = document.getElementById('login-email').value;
+  const password = document.getElementById('login-password').value;
+  const err = document.getElementById('login-error');
+  err.style.display = 'none';
+  try {
+    const res = await fetch(`${API}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) { err.textContent = data.error; err.style.display = 'block'; return; }
+    localStorage.setItem('token', data.token);
+    window.location.href = 'feed.html';
+  } catch(e) { err.textContent = 'Cannot connect to server. Make sure Flask is running.'; err.style.display = 'block'; }
+}
+
+async function register() {
+  const email = document.getElementById('reg-email').value;
+  const password = document.getElementById('reg-password').value;
+  const err = document.getElementById('register-error');
+  const suc = document.getElementById('register-success');
+  err.style.display = 'none'; suc.style.display = 'none';
+  try {
+    const res = await fetch(`${API}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) { err.textContent = data.error; err.style.display = 'block'; return; }
+    suc.textContent = 'Account created! You can now login.'; suc.style.display = 'block';
+    setTimeout(() => showTab('login'), 1500);
+  } catch(e) { err.textContent = 'Cannot connect to server.'; err.style.display = 'block'; }
+}
+
+if (localStorage.getItem('token')) window.location.href = 'feed.html';
+</script>
+</body>
+</html>

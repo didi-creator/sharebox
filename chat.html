@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShareBox — Chat</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f5f4f1; min-height: 100vh; display: flex; flex-direction: column; }
+  .header { background: #1a1a18; padding: 0 1.5rem; height: 54px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .back { color: rgba(255,255,255,0.5); text-decoration: none; font-size: 13px; }
+  .back:hover { color: white; }
+  .header-info { flex: 1; }
+  .header-title { font-size: 15px; font-weight: 600; color: white; }
+  .header-sub { font-size: 12px; color: rgba(255,255,255,0.4); }
+  .status-badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+  .status-open { background: rgba(99,153,34,0.2); color: #97C459; }
+  .status-claimed { background: rgba(239,159,39,0.2); color: #EF9F27; }
+  .status-fulfilled { background: rgba(55,138,221,0.2); color: #85B7EB; }
+
+  .page { max-width: 680px; margin: 0 auto; width: 100%; padding: 1.5rem; flex: 1; display: flex; flex-direction: column; gap: 1rem; }
+
+  .request-card { background: white; border-radius: 14px; border: 0.5px solid rgba(0,0,0,0.08); padding: 1.25rem; }
+  .request-card h3 { font-size: 16px; font-weight: 700; color: #1a1a18; margin-bottom: 4px; }
+  .request-card p { font-size: 13px; color: #6b6b67; }
+
+  .offer-section { background: white; border-radius: 14px; border: 0.5px solid rgba(0,0,0,0.08); padding: 1.25rem; }
+  .offer-section h4 { font-size: 14px; font-weight: 600; color: #1a1a18; margin-bottom: 10px; }
+  .btn-offer { background: #639922; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; width: 100%; }
+  .btn-offer:hover { background: #3B6D11; }
+  .btn-offer:disabled { background: #aaa; cursor: not-allowed; }
+  .offered-msg { font-size: 13px; color: #639922; font-weight: 500; }
+
+  .chat-section { background: white; border-radius: 14px; border: 0.5px solid rgba(0,0,0,0.08); flex: 1; display: flex; flex-direction: column; min-height: 320px; }
+  .chat-header { padding: 1rem 1.25rem; border-bottom: 0.5px solid rgba(0,0,0,0.08); font-size: 13px; font-weight: 600; color: #1a1a18; }
+  .chat-messages { flex: 1; padding: 1rem 1.25rem; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; min-height: 200px; max-height: 320px; }
+  .msg { max-width: 75%; }
+  .msg-requester { align-self: flex-start; }
+  .msg-offerer { align-self: flex-end; }
+  .msg-bubble { padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.5; }
+  .msg-requester .msg-bubble { background: #f5f4f1; color: #1a1a18; border-bottom-left-radius: 4px; }
+  .msg-offerer .msg-bubble { background: #1a1a18; color: white; border-bottom-right-radius: 4px; }
+  .msg-label { font-size: 11px; color: #aaa; margin-bottom: 3px; }
+  .msg-offerer .msg-label { text-align: right; }
+  .chat-input { padding: 1rem 1.25rem; border-top: 0.5px solid rgba(0,0,0,0.08); display: flex; gap: 8px; }
+  .chat-input input { flex: 1; padding: 10px 12px; border: 0.5px solid rgba(0,0,0,0.15); border-radius: 8px; font-size: 14px; outline: none; }
+  .chat-input input:focus { border-color: #639922; }
+  .btn-send { background: #639922; color: white; border: none; padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .btn-send:hover { background: #3B6D11; }
+  .no-messages { text-align: center; color: #aaa; font-size: 13px; margin: auto; }
+
+  .box-section { background: white; border-radius: 14px; border: 0.5px solid rgba(0,0,0,0.08); padding: 1.25rem; }
+  .box-section h4 { font-size: 14px; font-weight: 600; color: #1a1a18; margin-bottom: 10px; }
+  .box-steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .box-step { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #6b6b67; }
+  .step-num { width: 24px; height: 24px; border-radius: 50%; background: #f5f4f1; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #1a1a18; flex-shrink: 0; }
+  .step-num.done { background: #EAF3DE; color: #3B6D11; }
+  .box-input-row { display: flex; gap: 8px; }
+  .box-input-row input { flex: 1; padding: 10px 12px; border: 0.5px solid rgba(0,0,0,0.15); border-radius: 8px; font-size: 14px; outline: none; }
+  .box-input-row input:focus { border-color: #639922; }
+  .btn-box { background: #1a1a18; color: white; border: none; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .btn-box:hover { background: #333; }
+  .btn-box:disabled { background: #aaa; cursor: not-allowed; }
+  .box-location-display { background: #EAF3DE; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #3B6D11; font-weight: 500; }
+  .fulfilled-banner { background: #E6F1FB; border-radius: 10px; padding: 14px; text-align: center; font-size: 14px; color: #185FA5; font-weight: 500; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="header">
+  <a href="feed.html" class="back">← Back</a>
+  <div class="header-info">
+    <div class="header-title" id="header-title">Loading...</div>
+    <div class="header-sub">Anonymous exchange</div>
+  </div>
+  <span class="status-badge" id="status-badge"></span>
+</div>
+
+<div class="page">
+  <div class="request-card" id="request-card">
+    <h3 id="req-title">Loading...</h3>
+    <p id="req-desc"></p>
+  </div>
+
+  <div id="offer-section" class="offer-section hidden">
+    <h4>Can you help?</h4>
+    <button class="btn-offer" id="offer-btn" onclick="makeOffer()">I have this item — I'll help</button>
+  </div>
+
+  <div id="offered-section" class="offer-section hidden">
+    <p class="offered-msg">✓ Someone has offered to help. Check messages below.</p>
+  </div>
+
+  <div class="chat-section" id="chat-section">
+    <div class="chat-header">Anonymous conversation</div>
+    <div class="chat-messages" id="messages">
+      <p class="no-messages">No messages yet. Say hi!</p>
+    </div>
+    <div class="chat-input" id="chat-input-area">
+      <input type="text" id="msg-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()" />
+      <button class="btn-send" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <div class="box-section" id="box-section" style="display:none">
+    <h4>📦 Box Drop System</h4>
+    <div class="box-steps">
+      <div class="box-step"><span class="step-num" id="step1-num">1</span> Offerer puts item in a campus box</div>
+      <div class="box-step"><span class="step-num" id="step2-num">2</span> Offerer confirms location here</div>
+      <div class="box-step"><span class="step-num" id="step3-num">3</span> Requester picks it up & confirms</div>
+    </div>
+
+    <div id="drop-form">
+      <div class="box-input-row">
+        <input type="text" id="box-location" placeholder="Box location (e.g. Library, Floor 1, Box A)" />
+        <button class="btn-box" onclick="dropItem()">Confirm Drop</button>
+      </div>
+    </div>
+
+    <div id="drop-status" style="display:none">
+      <p style="font-size:13px; color:#6b6b67; margin-bottom:8px;">Item is in the box at:</p>
+      <div class="box-location-display" id="box-location-display"></div>
+      <button class="btn-box" id="pickup-btn" onclick="confirmPickup()" style="margin-top:10px; width:100%; background:#639922;">I picked it up ✓</button>
+    </div>
+
+    <div id="fulfilled-banner" class="fulfilled-banner" style="display:none">
+      🎉 Exchange complete! This request has been fulfilled.
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:5000';
+const token = localStorage.getItem('token');
+if (!token) window.location.href = 'index.html';
+
+const params = new URLSearchParams(window.location.search);
+const requestId = params.get('id');
+if (!requestId) window.location.href = 'feed.html';
+
+let myRole = null;
+let requestData = null;
+
+function headers() { return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }; }
+
+function timeAgo(dateStr) {
+  const diff = Date.now() - new Date(dateStr);
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  return `${Math.floor(m/60)}h ago`;
+}
+
+async function load() {
+  try {
+    const res = await fetch(`${API}/api/requests/${requestId}/`, { headers: headers() });
+    requestData = await res.json();
+
+    document.getElementById('header-title').textContent = requestData.title;
+    document.getElementById('req-title').textContent = requestData.title;
+    document.getElementById('req-desc').textContent = requestData.description || '';
+
+    const badge = document.getElementById('status-badge');
+    badge.textContent = requestData.status;
+    badge.className = `status-badge status-${requestData.status}`;
+
+    await determineRole();
+    await loadMessages();
+    await loadBoxStatus();
+
+    if (requestData.status === 'claimed' || requestData.status === 'fulfilled') {
+      document.getElementById('box-section').style.display = 'block';
+    }
+
+    setInterval(loadMessages, 4000);
+  } catch(e) { console.error(e); }
+}
+
+async function determineRole() {
+  try {
+    const offerRes = await fetch(`${API}/api/requests/${requestId}/offer/`, { headers: headers() });
+    if (offerRes.status === 404) {
+      if (requestData.status === 'open') {
+        document.getElementById('offer-section').classList.remove('hidden');
+      }
+      myRole = 'visitor';
+    } else {
+      const offer = await offerRes.json();
+      document.getElementById('offered-section').classList.remove('hidden');
+      myRole = 'offerer';
+    }
+  } catch(e) {
+    try {
+      const msgRes = await fetch(`${API}/api/requests/${requestId}/messages/`, { headers: headers() });
+      if (msgRes.ok) myRole = 'requester';
+    } catch(e2) {}
+  }
+  const msgRes = await fetch(`${API}/api/requests/${requestId}/messages/`, { headers: headers() });
+  if (msgRes.ok) {
+    const msgs = await msgRes.json();
+    if (msgs && !msgs.error) {
+      if (myRole === 'visitor') myRole = 'requester';
+    }
+  }
+}
+
+async function loadMessages() {
+  try {
+    const res = await fetch(`${API}/api/requests/${requestId}/messages/`, { headers: headers() });
+    if (!res.ok) return;
+    const msgs = await res.json();
+    const container = document.getElementById('messages');
+    if (!msgs.length) { container.innerHTML = '<p class="no-messages">No messages yet. Say hi!</p>'; return; }
+    container.innerHTML = msgs.map(m => `
+      <div class="msg msg-${m.sender_role}">
+        <div class="msg-label">${m.sender_role === 'requester' ? 'Requester' : 'Offerer'} · ${timeAgo(m.created_at)}</div>
+        <div class="msg-bubble">${m.content}</div>
+      </div>
+    `).join('');
+    container.scrollTop = container.scrollHeight;
+  } catch(e) {}
+}
+
+async function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const content = input.value.trim();
+  if (!content) return;
+  input.value = '';
+  try {
+    await fetch(`${API}/api/requests/${requestId}/messages/`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({ content })
+    });
+    loadMessages();
+  } catch(e) {}
+}
+
+async function makeOffer() {
+  const btn = document.getElementById('offer-btn');
+  btn.disabled = true; btn.textContent = 'Submitting...';
+  try {
+    const res = await fetch(`${API}/api/requests/${requestId}/offer/`, { method: 'POST', headers: headers() });
+    const data = await res.json();
+    if (res.ok) {
+      myRole = 'offerer';
+      document.getElementById('offer-section').classList.add('hidden');
+      document.getElementById('offered-section').classList.remove('hidden');
+      document.getElementById('box-section').style.display = 'block';
+      document.getElementById('status-badge').textContent = 'claimed';
+      document.getElementById('status-badge').className = 'status-badge status-claimed';
+    } else { btn.disabled = false; btn.textContent = 'I have this item — I\'ll help'; alert(data.error); }
+  } catch(e) { btn.disabled = false; btn.textContent = 'I have this item — I\'ll help'; }
+}
+
+async function loadBoxStatus() {
+  try {
+    const res = await fetch(`${API}/api/requests/${requestId}/drop/`, { headers: headers() });
+    if (res.status === 404) return;
+    if (res.ok) {
+      const drop = await res.json();
+      document.getElementById('drop-form').style.display = 'none';
+      document.getElementById('drop-status').style.display = 'block';
+      document.getElementById('box-location-display').textContent = drop.box_location;
+      document.getElementById('step1-num').classList.add('done');
+      document.getElementById('step2-num').classList.add('done');
+      if (drop.picked_up_at) {
+        document.getElementById('drop-status').style.display = 'none';
+        document.getElementById('fulfilled-banner').style.display = 'block';
+        document.getElementById('step3-num').classList.add('done');
+      }
+    }
+  } catch(e) {}
+}
+
+async function dropItem() {
+  const location = document.getElementById('box-location').value.trim();
+  if (!location) { alert('Please enter the box location'); return; }
+  try {
+    const res = await fetch(`${API}/api/requests/${requestId}/drop/`, {
+      method: 'POST', headers: headers(), body: JSON.stringify({ box_location: location })
+    });
+    if (res.ok) {
+      document.getElementById('drop-form').style.display = 'none';
+      document.getElementById('drop-status').style.display = 'block';
+      document.getElementById('box-location-display').textContent = location;
+      document.getElementById('step1-num').classList.add('done');
+      document.getElementById('step2-num').classList.add('done');
+    }
+  } catch(e) {}
+}
+
+async function confirmPickup() {
+  try {
+    const res = await fetch(`${API}/api/requests/${requestId}/pickup/`, { method: 'POST', headers: headers() });
+    if (res.ok) {
+      document.getElementById('drop-status').style.display = 'none';
+      document.getElementById('fulfilled-banner').style.display = 'block';
+      document.getElementById('step3-num').classList.add('done');
+      document.getElementById('status-badge').textContent = 'fulfilled';
+      document.getElementById('status-badge').className = 'status-badge status-fulfilled';
+    }
+  } catch(e) {}
+}
+
+load();
+</script>
+</body>
+</html>
